@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ASHLINE LEDGER</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #fdf7ec; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; image-rendering: auto; box-shadow: 0 10px 40px rgba(90, 62, 38, 0.25); }
+</style>
+</head>
+<body>
+<canvas id="stage" width="1280" height="720"></canvas>
+<script type="module">
+  import { createGame } from './src/main.js';
+  const canvas = document.getElementById('stage');
+  createGame(canvas);
+</script>
+</body>
+</html>
