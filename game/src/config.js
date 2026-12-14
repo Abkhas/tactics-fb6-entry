@@ -6,7 +6,7 @@
 export const STAGE = { width: 1280, height: 720 };
 
 /** Isometric tile geometry, in stage pixels. */
-export const ISO = { tileW: 78, tileH: 39, levelH: 21, unitLift: 12 };
+export const ISO = { tileW: 112, tileH: 56, levelH: 28, unitLift: 12 };
 
 /** The board is drawn inside this box; the HUD surrounds it. */
 export const BOARD = { x: 206, y: 70, width: 858, height: 534 };

@@ -122,8 +122,9 @@ export function drawCampaign(ctx, campaign) {
       ctx.lineWidth = open ? 2 : 1;
       ctx.stroke();
       ctx.fillStyle = open ? PALETTE.ink : 'rgba(43,33,24,0.35)';
-      ctx.font = 'bold 12px ' + FONT;
-      ctx.fillText(clip(map.name, 16), x + 8, cy + 20);
+      ctx.font = 'bold 11px ' + FONT;
+      ctx.font = map.name.length > 16 ? 'bold 10px ' + FONT : 'bold 11px ' + FONT;
+      ctx.fillText(clip(map.name, 20), x + 8, cy + 20);
       ctx.font = '10px ' + FONT_MONO;
       ctx.fillStyle = open ? PALETTE.inkSoft : 'rgba(43,33,24,0.3)';
       ctx.fillText('par ' + map.par + ' \u00b7 wind ' + map.wind, x + 8, cy + 36);
@@ -313,12 +314,12 @@ export function drawVictory(ctx, campaign, battle, map, earned) {
       if (medal) ctx.fillText(medal.name, 96, 528 + i * 16);
     });
   }
-  // The board, small, on the right: what the page was written on.
+  // The board on the right: what the page was written on.
   if (battle) {
     ctx.save();
-    ctx.translate(690, 150);
-    ctx.scale(0.62, 0.62);
-    drawBoard(ctx, battle, boardOrigin(battle.board).origin, { pulse: 0 });
+    ctx.translate(704, 176);
+    ctx.scale(0.66, 0.66);
+    drawBoard(ctx, battle, boardOrigin(battle.board).origin, { pulse: 0, wind: false });
     ctx.restore();
   }
   return [button(ctx, 900, 640, 220, 46, 'BACK TO THE MAP', { primary: true, action: 'campaign' })];

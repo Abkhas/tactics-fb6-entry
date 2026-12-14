@@ -50,7 +50,7 @@ export function drawBoard(ctx, battle, origin, view) {
   }
   drawFire(ctx, battle, origin, view);
   drawUnits(ctx, battle, origin, view);
-  drawWind(ctx, battle, origin);
+  if (view?.wind !== false) drawWind(ctx, battle, origin);
 }
 
 function drawTile(ctx, battle, origin, x, y, view) {
@@ -125,22 +125,49 @@ function drawFire(ctx, battle, origin, view) {
   for (const [, fire] of battle.fires) {
     const tile = getTile(battle.board, fire.x, fire.y);
     const { sx, sy } = tileScreen(origin, fire.x, fire.y, tile.height);
-    const h = 12 + fire.fuel * 6 + Math.sin(pulse + fire.x) * 3;
-    const grad = ctx.createLinearGradient(sx, sy - h, sx, sy);
-    grad.addColorStop(0, PALETTE.fireHot);
-    grad.addColorStop(1, PALETTE.fire);
-    ctx.fillStyle = grad;
+    const h = (tileH * 0.9) + fire.fuel * tileH * 0.22 + Math.sin(pulse + fire.x) * 3;
+    // The hot ground under the fire: a wide pool of light on the tile.
+    const glow = ctx.createRadialGradient(sx, sy, 2, sx, sy, tileW * 0.42);
+    glow.addColorStop(0, 'rgba(255, 176, 58, 0.55)');
+    glow.addColorStop(1, 'rgba(255, 122, 36, 0)');
+    ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.moveTo(sx - 9, sy);
-    ctx.quadraticCurveTo(sx - 6, sy - h * 0.6, sx - 2, sy - h * 0.55);
-    ctx.quadraticCurveTo(sx, sy - h, sx + 3, sy - h * 0.5);
-    ctx.quadraticCurveTo(sx + 8, sy - h * 0.7, sx + 9, sy);
-    ctx.closePath();
+    ctx.ellipse(sx, sy, tileW * 0.42, tileH * 0.42, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = 'rgba(255, 210, 63, 0.9)';
+    // Three tongues of flame, the middle one tallest.
+    const tongues = [
+      [-tileW * 0.16, 0.62, 0.9],
+      [0, 1, 1],
+      [tileW * 0.15, 0.55, 0.8],
+    ];
+    for (const [ox, hf, wf] of tongues) {
+      const fh = h * hf;
+      const fw = tileW * 0.13 * wf;
+      const sway = Math.sin(pulse * 1.3 + fire.y + ox) * fw * 0.3;
+      const grad = ctx.createLinearGradient(sx + ox, sy - fh, sx + ox, sy);
+      grad.addColorStop(0, PALETTE.fireHot);
+      grad.addColorStop(1, PALETTE.fire);
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(sx + ox - fw, sy);
+      ctx.quadraticCurveTo(sx + ox - fw * 0.7, sy - fh * 0.55, sx + ox + sway, sy - fh);
+      ctx.quadraticCurveTo(sx + ox + fw * 0.8, sy - fh * 0.45, sx + ox + fw, sy);
+      ctx.closePath();
+      ctx.fill();
+    }
+    // The hot core and a few sparks rising.
+    ctx.fillStyle = 'rgba(255, 236, 160, 0.95)';
     ctx.beginPath();
-    ctx.ellipse(sx, sy - 2, 5, 3, 0, 0, Math.PI * 2);
+    ctx.ellipse(sx, sy - 3, tileW * 0.07, tileH * 0.05, 0, 0, Math.PI * 2);
     ctx.fill();
+    for (let i = 0; i < 4; i += 1) {
+      const rise = ((pulse * 8 + i * 13) % 22);
+      const drift = Math.sin(pulse * 0.7 + i * 2.1) * 6;
+      ctx.fillStyle = 'rgba(255, 176, 58, ' + (0.75 - rise / 30) + ')';
+      ctx.beginPath();
+      ctx.arc(sx + drift + (i - 1.5) * 6, sy - h * 0.55 - rise, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 }
 
@@ -171,9 +198,9 @@ function drawUnit(ctx, unit, sx, sy, view, battle) {
     ctx.ellipse(sx, sy + 2, 20, 8, 0, 0, Math.PI * 2);
     ctx.stroke();
   }
-  // Body: a bright standing figure with a cloak.
-  const h = unit.boss ? 66 : 52;
-  const w = unit.boss ? 28 : 24;
+  // Body: a bright standing figure with a cloak, sized against the tile.
+  const h = unit.boss ? Math.round(tileW * 0.82) : Math.round(tileW * 0.66);
+  const w = unit.boss ? Math.round(tileW * 0.36) : Math.round(tileW * 0.30);
   const bodyGrad = ctx.createLinearGradient(sx, sy - h, sx, sy);
   bodyGrad.addColorStop(0, tint(color, 1.35));
   bodyGrad.addColorStop(1, tint(color, 0.75));
@@ -189,7 +216,7 @@ function drawUnit(ctx, unit, sx, sy, view, battle) {
   // Head.
   ctx.fillStyle = '#fffaf0';
   ctx.beginPath();
-  ctx.arc(sx, sy - h * 0.86, unit.boss ? 10 : 8, 0, Math.PI * 2);
+  ctx.arc(sx, sy - h * 0.86, unit.boss ? Math.round(tileW * 0.13) : Math.round(tileW * 0.10), 0, Math.PI * 2);
   ctx.fill();
   ctx.strokeStyle = color;
   ctx.lineWidth = 2;
@@ -198,18 +225,31 @@ function drawUnit(ctx, unit, sx, sy, view, battle) {
   ctx.fillStyle = color;
   drawMark(ctx, unit, sx, sy, h);
   // HP flag.
-  const barW = unit.boss ? 54 : 42;
+  const barW = unit.boss ? Math.round(tileW * 0.66) : Math.round(tileW * 0.52);
   const frac = Math.max(0, unit.hp / unit.maxHp);
   ctx.fillStyle = 'rgba(43, 33, 24, 0.28)';
   ctx.fillRect(sx - barW / 2, sy - h - 14, barW, 5);
   ctx.fillStyle = unit.side === 'line' ? PALETTE.good : PALETTE.foe;
   ctx.fillRect(sx - barW / 2, sy - h - 14, Math.max(2, Math.round(barW * frac)), 5);
-  // Telegraph mark on a boss.
+  // Telegraph mark on a boss: a warning ring and the named tell above it.
   if (unit.telegraph) {
-    ctx.fillStyle = PALETTE.kill;
-    ctx.font = 'bold 13px ' + FONT;
+    ctx.strokeStyle = 'rgba(163, 44, 28, 0.85)';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([7, 5]);
+    ctx.beginPath();
+    ctx.ellipse(sx, sy + 2, tileW * 0.34, tileH * 0.34, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    const label = '! ' + unit.telegraph.name;
+    ctx.font = 'bold 14px ' + FONT;
     ctx.textAlign = 'center';
-    ctx.fillText('! ' + unit.telegraph.name, sx, sy - h - 22);
+    const tw = ctx.measureText(label).width + 16;
+    ctx.fillStyle = 'rgba(163, 44, 28, 0.92)';
+    ctx.beginPath();
+    ctx.roundRect(sx - tw / 2, sy - h - 40, tw, 22, 11);
+    ctx.fill();
+    ctx.fillStyle = '#fffaf0';
+    ctx.fillText(label, sx, sy - h - 25);
   }
   if (view?.targetId === unit.id) {
     ctx.strokeStyle = PALETTE.kill;

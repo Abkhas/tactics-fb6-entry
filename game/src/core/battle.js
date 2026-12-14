@@ -36,6 +36,7 @@ export function makeUnit(spec) {
     alive: true,
     boss: spec.boss ?? false,
     telegraph: null,
+    telegraphList: spec.telegraph ?? null,
     movedThisTurn: false,
     actedThisTurn: false,
     relics: spec.relics ?? [],
@@ -282,7 +283,7 @@ export function checkResult(battle) {
 
 /** The Ash Warden's tell: the next attack, announced a round early and marked on the board. */
 export function setTelegraph(battle, boss) {
-  const entries = boss.telegraph ?? [];
+  const entries = boss.telegraphList ?? [];
   if (entries.length === 0) return;
   const entry = entries[(battle.round - 1) % entries.length];
   boss.telegraph = { ...entry, round: battle.round + 1 };
